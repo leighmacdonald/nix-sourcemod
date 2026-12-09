@@ -50,6 +50,16 @@ def find_latest_releases(releases):
         if not linux_asset or not windows_asset:
             continue
 
+        # Both assets must expose a sha256 digest - without it we cannot
+        # update the Nix sha256 hashes, so skip releases lacking digests.
+        if not linux_asset.get("digest") or not windows_asset.get("digest"):
+            print(
+                f"Skipping {tag}: missing digest for "
+                f"{linux_asset.get('name', '?')}/{windows_asset.get('name', '?')}",
+                file=sys.stderr,
+            )
+            continue
+
         # Parse version from tag (e.g., "1.12.0.7253" or "1.13.0.7456")
         match = re.match(r"^(\d+\.\d+)\.0\.(\d+)$", tag)
         if not match:
@@ -103,27 +113,44 @@ def get_current_version(path: Path):
 def update_package_file(path: Path, version_info: dict, branch_name: str):
     """Update a Nix package file with new version info for both Linux and Windows."""
     content = path.read_text()
+    original = content
 
     # Update version
-    content = re.sub(
+    new_content, n_version = re.subn(
         r'version = "([^"]+)";', f'version = "{version_info["version"]}";', content
     )
+    if n_version == 0:
+        raise RuntimeError(f"Failed to update version in {path}: pattern not found")
+    content = new_content
 
-    # Update Linux URL (match the full if/else block for url)
-    content = re.sub(
-        r'url = if stdenv\.hostPlatform\.isLinux then\n\s+"[^"]+"\n\s+else\n\s+"[^"]+";',
-        f'url = if stdenv.hostPlatform.isLinux then\n      "{version_info["linux_url"]}"\n      else\n      "{version_info["windows_url"]}";',
+    # Update URL block (allow `url =` and `if` on same or separate lines,
+    # and arbitrary whitespace/line breaks - alejandra may reformat).
+    new_content, n_url = re.subn(
+        r'url\s*=\s*if\s+stdenv\.hostPlatform\.isLinux\s+then\s+"[^"]+"\s+else\s+"[^"]+";',
+        f"url =\n      if stdenv.hostPlatform.isLinux then\n"
+        f'        "{version_info["linux_url"]}"\n'
+        f"      else\n"
+        f'        "{version_info["windows_url"]}";',
         content,
-        flags=re.MULTILINE,
     )
+    if n_url == 0:
+        raise RuntimeError(f"Failed to update url in {path}: pattern not found")
+    content = new_content
 
-    # Update Linux sha256 (match the full if/else block for sha256)
-    content = re.sub(
-        r'sha256 = if stdenv\.hostPlatform\.isLinux then\n\s+"[^"]+"\n\s+else\n\s+"[^"]+";',
-        f'sha256 = if stdenv.hostPlatform.isLinux then\n      "sha256-{version_info["linux_sha256"]}"\n      else\n      "sha256-{version_info["windows_sha256"]}";',
+    # Update sha256 block (same whitespace tolerance as url). This must be
+    # updated together with the version - otherwise the new tarball will
+    # fail hash verification on `nix build`.
+    new_content, n_sha = re.subn(
+        r'sha256\s*=\s*if\s+stdenv\.hostPlatform\.isLinux\s+then\s+"[^"]+"\s+else\s+"[^"]+";',
+        f"sha256 =\n      if stdenv.hostPlatform.isLinux then\n"
+        f'        "sha256-{version_info["linux_sha256"]}"\n'
+        f"      else\n"
+        f'        "sha256-{version_info["windows_sha256"]}";',
         content,
-        flags=re.MULTILINE,
     )
+    if n_sha == 0:
+        raise RuntimeError(f"Failed to update sha256 in {path}: pattern not found")
+    content = new_content
 
     # Update comment with build number
     content = re.sub(
@@ -132,12 +159,17 @@ def update_package_file(path: Path, version_info: dict, branch_name: str):
         content,
     )
 
+    if content == original:
+        print(f"{path} already up to date ({version_info['version']})")
+        return False
+
     path.write_text(content)
     print(
         f"Updated {path}: version={version_info['version']}, "
         f"linux_sha256={version_info['linux_sha256'][:16]}..., "
         f"windows_sha256={version_info['windows_sha256'][:16]}..."
     )
+    return True
 
 
 def main():

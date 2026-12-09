@@ -14,14 +14,14 @@ stdenv.mkDerivation {
     # stable-1.12 branch build, pinned (updated automatically)
     url =
       if stdenv.hostPlatform.isLinux then
-        "https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7253/sourcemod-1.12.0-git7253-linux.tar.gz"
+        "https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7265/sourcemod-1.12.0-git7265-linux.tar.gz"
       else
-        "https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7253/sourcemod-1.12.0-git7253-windows.zip";
+        "https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7265/sourcemod-1.12.0-git7265-windows.zip";
     sha256 =
       if stdenv.hostPlatform.isLinux then
-        "sha256-a7yrmJzaCtqDYA0Nyw9Gr/0WUpsrAu0tuhtbrq8C/bQ="
+        "sha256-EOkeK68EF+uO4dKjePL8fkN1dB+4I3c/ifgM6Fsnfkk="
       else
-        "sha256-neWzBuUj0YCpYPgE7h8lz8J0thuDV282OPa6TFtfMKM=";
+        "sha256-Y9v12iVXwQs5hnkf0p5blekoJ3eDd2nvKTeLsOH8d4Q=";
   };
 
   dontConfigure = true;

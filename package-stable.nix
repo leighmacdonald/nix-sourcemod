@@ -7,7 +7,7 @@
 }:
 stdenv.mkDerivation {
   pname = "sourcemod";
-  version = "1.12.0-git7264";
+  version = "1.12.0-git7265";
 
   # Platform-specific source and hash
   src = fetchurl {

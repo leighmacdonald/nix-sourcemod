@@ -7,21 +7,21 @@
 }:
 stdenv.mkDerivation {
   pname = "sourcemod";
-  version = "1.13.0-git7509";
+  version = "1.13.0-git7512";
 
   # Platform-specific source and hash
   src = fetchurl {
     # master/1.13 dev branch build, pinned (updated automatically)
     url =
       if stdenv.hostPlatform.isLinux then
-        "https://github.com/alliedmodders/sourcemod/releases/download/1.13.0.7509/sourcemod-1.13.0-git7509-linux.tar.gz"
+        "https://github.com/alliedmodders/sourcemod/releases/download/1.13.0.7512/sourcemod-1.13.0-git7512-linux.tar.gz"
       else
-        "https://github.com/alliedmodders/sourcemod/releases/download/1.13.0.7509/sourcemod-1.13.0-git7509-windows.zip";
+        "https://github.com/alliedmodders/sourcemod/releases/download/1.13.0.7512/sourcemod-1.13.0-git7512-windows.zip";
     sha256 =
       if stdenv.hostPlatform.isLinux then
-        "sha256-D8Wrc+zNFeIDAL04mmYtRmaZikotcglmScxvgkxaIAs="
+        "sha256-iv+EByySGAt0PLLOFOWjStgPLxbnryZ4Hdh19AEZCXI="
       else
-        "sha256-kA/EOmADiohZJi48/qLz/ck97ib9PKFPbMMvJXcZ7GY=";
+        "sha256-IE7qSKIUy/mbKeXRWhkoYYKWZS8mZwwHGieP90DesCQ=";
   };
 
   dontConfigure = true;
